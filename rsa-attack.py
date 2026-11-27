@@ -381,6 +381,53 @@ def modularBionmials(e1,e2,c1,c2,N,a1,a2) :
     q = GCD(pow(a2,(-e2 * e1),N) * pow(c2, e1, N) - pow(a1, (-e1 * e2), N) * pow(c1, e2, N), N)
     p = N//q
     return p ,q 
+def egcd(a, b):
+    if a == 0:
+        return b, 0, 1
+    g, y, x = egcd(b % a, a)
+    return g, x - (b // a) * y, y
+
+
+def sharedPrimeAttack(n1, e1, c1, n2, e2=None, c2=None):
+    p = GCD(n1, n2)
+    if p <= 1 or p == n1 or p == n2:
+        return None
+    q1 = n1 // p
+    phi1 = (p - 1) * (q1 - 1)
+    d1 = inverse(e1, phi1)
+    m1 = pow(c1, d1, n1)
+    print(Fore.CYAN + Style.BRIGHT + "[+]" + Style.RESET_ALL + f"Shared prime p = {p}")
+    print(Fore.CYAN + Style.BRIGHT + "[+]" + Style.RESET_ALL + f"m1 = {m1}")
+    print(Fore.CYAN + Style.BRIGHT + "[+]" + Style.RESET_ALL + f"Flag 1 : {long_to_bytes(m1).decode('utf-8', errors='ignore')}")
+    q2 = n2 // p
+    if e2 is not None and c2 is not None:
+        phi2 = (p - 1) * (q2 - 1)
+        d2 = inverse(e2, phi2)
+        m2 = pow(c2, d2, n2)
+        print(Fore.CYAN + Style.BRIGHT + "[+]" + Style.RESET_ALL + f"m2 = {m2}")
+        print(Fore.CYAN + Style.BRIGHT + "[+]" + Style.RESET_ALL + f"Flag 2 : {long_to_bytes(m2).decode('utf-8', errors='ignore')}")
+    return p, q1, q2
+
+
+def commonModulusAttack(n, e1, c1, e2, c2):
+    g, u, v = egcd(e1, e2)
+    if g != 1:
+        print(Fore.RED + Style.BRIGHT + "[-]" + Style.RESET_ALL + "gcd(e1, e2) != 1")
+        return None
+    part1 = pow(c1, u, n) if u >= 0 else pow(inverse(c1, n), -u, n)
+    part2 = pow(c2, v, n) if v >= 0 else pow(inverse(c2, n), -v, n)
+    m = (part1 * part2) % n
+    print(Fore.CYAN + Style.BRIGHT + "[+]" + Style.RESET_ALL + f"m = {m}")
+    print(Fore.CYAN + Style.BRIGHT + "[+]" + Style.RESET_ALL + f"Flag : {long_to_bytes(m).decode('utf-8', errors='ignore')}")
+    return m
+def solveTwoKeys(n1, e1, c1, n2, e2, c2=None):
+    shared = sharedPrimeAttack(n1, e1, c1, n2, e2, c2)
+    if shared is not None:
+        return shared
+    if n1 == n2 and c2 is not None:
+        return commonModulusAttack(n1, e1, c1, e2, c2)
+    print(Fore.RED + Style.BRIGHT + "[-]" + Style.RESET_ALL + "Neither shared-prime nor common-modulus attack applied.")
+    return None
 def hastadattack(nlist,e,clist) : 
     for grp in combinations(zip(nlist, clist), e):
         N = 1
@@ -428,7 +475,8 @@ try :
         print("[+] Wiener's Attack (e,c,n)")
         print("[+] Hastad's Broadcast Attack k(n,e,c)")
         print("[+] Privacy Enhanced Mail (.pem) or (a whole bunch of base64)")
-        print("[+] CERTainly not (.der)\n")
+        print("[+] CERTainly not (.der)")
+        print("[+] (n1,e1,c1,n2,e2,c2(can skip))\n")
         choose1 = input("Enter number  (1,2,...): ")
         if choose1 == "2" : 
             n = int(input("[+] Enter modulus : "))
@@ -580,5 +628,15 @@ try :
             e = pub_numbers.e
             print("[+] Modulus (n):", n)
             print("\n[+] Exponent (e):", e)
+        elif choose1 == "10" :
+            n1 = helloman(input("[+] Enter n1 : "))
+            e1 = helloman(input("[+] Enter e1 : "))
+            c1 = helloman(input("[+] Enter c1 : "))
+            n2 = helloman(input("[+] Enter n2 : "))
+            e2 = helloman(input("[+] Enter e2 : "))
+            c2_raw = input("[+] Enter c2 (press Enter to skip) : ").strip()
+            c2 = helloman(c2_raw) if c2_raw else None
+            solveTwoKeys(n1, e1, c1, n2, e2, c2)
+
 except Exception : 
     print("[+] Exiting ...")
